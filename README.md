@@ -17,7 +17,7 @@ Python 3 solution for the Bincom Dev Center **Python Trainee Developer (Internsh
 3. **Median color** (sorted observations)
 4. **Bonus:** Variance of color frequencies
 5. **Bonus:** Probability of selecting `RED` at random
-6. **PostgreSQL storage:** Creates `shirt_colors` and upserts color frequencies via `psycopg2`
+6. **PostgreSQL storage:** Creates `shirt_colors` and upserts color frequencies via `psycopg2` using environment variables
 7. **Bonus:** Recursive search in a list of numbers
 8. **Random 4-bit binary to base-10 conversion**
 9. **Sum of the first 50 Fibonacci numbers**

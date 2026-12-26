@@ -1,5 +1,6 @@
 import random
 import statistics
+import os
 
 # Check if psycopg2 is available for PostgreSQL
 try:
@@ -47,33 +48,48 @@ def save_to_postgresql(color_freq):
         print("6. PostgreSQL: psycopg2 is not installed (pip install psycopg2-binary). Skipping DB write.")
         return
 
+    dbname = os.getenv("PGDATABASE", "bincom_db")
+    user = os.getenv("PGUSER", "postgres")
+    password = os.getenv("PGPASSWORD")
+    host = os.getenv("PGHOST", "localhost")
+    port = os.getenv("PGPORT", "5432")
+
+    if not password:
+        print("6. PostgreSQL: PGPASSWORD is not set. Skipping DB write.")
+        return
+
+    conn = None
     try:
         conn = psycopg2.connect(
-            dbname="bincom_db",
-            user="postgres",
-            password="your_password",
-            host="localhost",
-            port="5432",
+            dbname=dbname,
+            user=user,
+            password=password,
+            host=host,
+            port=port,
         )
-        cur = conn.cursor()
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS shirt_colors (
-                color VARCHAR(30) PRIMARY KEY,
-                frequency INTEGER NOT NULL
-            )
-        """)
-        for color, count in color_freq.items():
-            cur.execute("""
-                INSERT INTO shirt_colors (color, frequency)
-                VALUES (%s, %s)
-                ON CONFLICT (color) DO UPDATE SET frequency = EXCLUDED.frequency
-            """, (color, count))
-        conn.commit()
-        cur.close()
-        conn.close()
-        print("6. PostgreSQL: Saved color frequencies to shirt_colors.")
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS shirt_colors (
+                        color VARCHAR(30) PRIMARY KEY,
+                        frequency INTEGER NOT NULL
+                    )
+                """)
+                for color, count in color_freq.items():
+                    cur.execute(
+                        """
+                        INSERT INTO shirt_colors (color, frequency)
+                        VALUES (%s, %s)
+                        ON CONFLICT (color) DO UPDATE SET frequency = EXCLUDED.frequency
+                        """,
+                        (color, count),
+                    )
+        print(f"6. PostgreSQL: Saved color frequencies to {dbname}.shirt_colors.")
     except Exception as exc:
         print(f"6. PostgreSQL: Could not connect/save ({exc}).")
+    finally:
+        if conn is not None:
+            conn.close()
 
 save_to_postgresql(freq)
 
